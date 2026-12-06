@@ -1,0 +1,13 @@
+.codegraph/
+.omo/
+.playwright-mcp/
+node_modules/
+dist/
+*.tsbuildinfo
+*.pem
+deploy-info.json
+server/
+persistentdata/
+backups/
+
+.env

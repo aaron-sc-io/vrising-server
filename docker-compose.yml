@@ -1,0 +1,54 @@
+services:
+  vrising:
+    image: trueosiris/vrising
+    container_name: vrising
+    entrypoint: ["/bin/bash", "-c", "sed -i 's/\\r//g' /start.sh && exec /bin/bash /start.sh"]
+    environment:
+      - TZ=America/New_York
+      - SERVERNAME=monsoon-vr
+      - GAMEPORT=27015
+      - QUERYPORT=27016
+      - WINEDEBUG=fixme-all
+      - HOST_SETTINGS_ListOnSteam=true
+      - HOST_SETTINGS_ListOnEOS=true
+      - HOST_SETTINGS_Rcon__Enabled=true
+      - HOST_SETTINGS_Rcon__Password=${RCON_PASSWORD:?set RCON_PASSWORD in .env}
+      - HOST_SETTINGS_MaxConnectedUsers=8
+      - HOST_SETTINGS_MaxConnectedAdmins=2
+      - HOST_SETTINGS_Password=${VR_PASSWORD:?set VR_PASSWORD in .env}
+      - GAME_SETTINGS_GameModeType=PvE
+      - GAME_SETTINGS_TeleportBoundItems=false
+    volumes:
+      - ./server:/mnt/vrising/server
+      - ./persistentdata:/mnt/vrising/persistentdata
+    ports:
+      - "27015:27015/udp"
+      - "27016:27016/udp"
+      - "25575:25575/tcp"
+    restart: unless-stopped
+    networks:
+      - vrising-net
+
+  admin-panel:
+    build: ./admin-panel
+    container_name: vrising-admin
+    environment:
+      - ADMIN_USER=admin
+      - ADMIN_PASS=${ADMIN_PASS:?set ADMIN_PASS in .env}
+      - SECRET_KEY=${SECRET_KEY:?set SECRET_KEY in .env}
+      - VRISING_CONTAINER=vrising
+      - CONFIG_PATH=/vrising-data/Settings
+    volumes:
+      - ./persistentdata:/vrising-data
+      - /var/run/docker.sock:/var/run/docker.sock
+    ports:
+      - "8080:8080"
+    restart: unless-stopped
+    depends_on:
+      - vrising
+    networks:
+      - vrising-net
+
+networks:
+  vrising-net:
+    driver: bridge
